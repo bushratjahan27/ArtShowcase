@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="bn" x-data="app()" x-init="init()" :class="darkMode ? 'dark' : ''">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎨 Chobirhat Art Showcase</title>
+<script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body :class="darkMode ? 'dark bg-gray-900 text-gray-200' : 'bg-[#bae6fd] text-gray-800'" class="transition-colors duration-500 min-h-screen">
+
+<!-- Navbar -->
+<nav class="fixed top-0 left-0 right-0 bg-white dark:bg-gray-900 shadow z-50">
+  <div class="max-w-7xl mx-auto flex justify-between items-center p-4">
+    <h1 class="text-4xl font-bold" style="color:#a9e3f5;">🎨 ARTSHOWCASE</h1>
+    <div class="hidden md:flex space-x-4">
+      <a href="#gallery" class="transition font-semibold" style="color:#a9e3f5;" onmouseover="this.style.color='green'" onmouseout="this.style.color='#a9e3f5'">Gallery</a>
+      <a href="#inspiration" class="transition font-semibold" style="color:#a9e3f5;" onmouseover="this.style.color='green'" onmouseout="this.style.color='#a9e3f5'">Inspiration</a>
+      <a href="#order" class="transition font-semibold" style="color:#a9e3f5;" onmouseover="this.style.color='green'" onmouseout="this.style.color='#a9e3f5'">Order</a>
+      <a href="#mehendi" class="transition font-semibold" style="color:#a9e3f5;" onmouseover="this.style.color='green'" onmouseout="this.style.color='#a9e3f5'">Mehendi Slot</a>
+    </div>
+    <button @click="darkMode = !darkMode" class="px-4 py-2 bg-sky-200 dark:bg-gray-700 rounded ml-2 text-black dark:text-white transition">
+      <span x-text="darkMode ? '☀️ Light' : '🌙 Dark'"></span>
+    </button>
+  </div>
+</nav>
+
+<div class="max-w-7xl mx-auto p-6 pt-32">
+
+<!-- Gallery Section -->
+<section id="gallery">
+<h2 class="text-3xl font-bold mb-4" style="color:#333333;">🖼️ Art Gallery</h2>
+<input x-model="searchQuery" type="text" placeholder="Search by title or type..." class="w-full mb-6 px-4 py-2 rounded border-2 border-emerald-400 focus:outline-none dark:bg-gray-800 dark:text-gray-200">
+<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+  <template x-for="art in filteredArtworks()" :key="art.title">
+    <div class="rounded-xl shadow-lg overflow-hidden bg-white dark:bg-gray-800 transform transition duration-300 hover:scale-105 hover:shadow-2xl">
+      <img :src="art.img" alt="" class="w-full h-48 object-cover"/>
+      <div class="p-4">
+        <h2 class="font-semibold text-lg" style="color:#333333;" x-text="art.title"></h2>
+        <p class="text-gray-600 dark:text-gray-300" x-text="art.category"></p>
+      </div>
+    </div>
+  </template>
+</div>
+</section>
+
+<hr class="my-10 border-emerald-400">
+
+<!-- Inspiration Section -->
+<section id="inspiration">
+<h2 class="text-3xl font-bold mb-3" style="color:#333333;">💡 Looking for Inspiration?</h2>
+<div class="mb-2 p-4 bg-emerald-100 dark:bg-emerald-800 text-lg rounded shadow transition duration-300 text-gray-800 dark:text-gray-200 flex justify-between items-center">
+  <span x-text="currentPrompt"></span>
+  <button @click="copyPrompt()" class="ml-2 px-2 py-1 bg-sky-600 text-white rounded hover:bg-sky-700 transition text-sm">Copy</button>
+</div>
+<button @click="generatePrompt" class="px-5 py-2 bg-sky-600 text-white rounded hover:bg-sky-700 transition">🎲 New Prompt</button>
+</section>
+
+<hr class="my-10 border-emerald-400">
+
+<!-- Custom Order Section -->
+<section id="order">
+<h2 class="text-3xl font-bold mb-4" style="color:#333333;">🧾 Custom Art Order</h2>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+  <div>
+    <label>Art Type:</label>
+    <select x-model="selectedType" class="w-full px-3 py-2 rounded border dark:bg-gray-800 dark:text-gray-200 transition">
+      <option value="">Select</option>
+      <option>Canvas</option>
+      <option>Digital</option>
+    </select>
+  </div>
+  <div>
+    <label>Size (inches):</label>
+    <input x-model="size" type="number" class="w-full px-3 py-2 rounded border dark:bg-gray-800 dark:text-gray-200 transition"/>
+  </div>
+  <div>
+    <label>Urgency (days):</label>
+    <input x-model="urgency" type="number" class="w-full px-3 py-2 rounded border dark:bg-gray-800 dark:text-gray-200 transition"/>
+  </div>
+</div>
+<div class="flex space-x-2 mb-2">
+  <button @click="calculateCost()" class="px-4 py-2 bg-emerald-600 text-white rounded hover:bg-emerald-700 transition">💰 Estimate Cost</button>
+  <button @click="openPayment()" x-show="estimatedPrice" class="px-4 py-2 bg-sky-600 text-white rounded hover:bg-sky-700 transition">💳 Pay Now</button>
+</div>
+<div class="mt-2 text-lg font-semibold" x-show="estimatedPrice !== null">
+  Estimated Price: <span x-text="estimatedPrice + ' BDT'"></span>
+</div>
+</section>
+
+<!-- Payment Modal -->
+<div x-show="showPayment" x-transition class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+  <div class="bg-white dark:bg-gray-800 p-6 rounded max-w-md w-full relative text-black dark:text-gray-200">
+    <h3 class="text-xl font-semibold mb-4" style="color:#333333;">💳 Payment</h3>
+    <p class="mb-4">Pay <span x-text="estimatedPrice + ' BDT'"></span> via:</p>
+    <select x-model="paymentMethod" class="w-full mb-4 px-3 py-2 rounded border dark:bg-gray-700 dark:text-gray-200">
+      <option value="">Select Method</option>
+      <option>Bkash</option>
+      <option>Nagad</option>
+      <option>Visa</option>
+      <option>MasterCard</option>
+    </select>
+
+    <div x-show="paymentMethod==='Bkash' || paymentMethod==='Nagad'" x-transition>
+      <label>Mobile Number:</label>
+      <input x-model="mobileNumber" type="text" placeholder="01XXXXXXXXX" class="w-full mb-4 px-3 py-2 rounded border dark:bg-gray-700 dark:text-gray-200"/>
+    </div>
+
+    <div x-show="paymentMethod==='Visa' || paymentMethod==='MasterCard'" x-transition>
+      <label>Card Number:</label>
+      <input x-model="cardNumber" type="text" placeholder="XXXX-XXXX-XXXX-XXXX" class="w-full mb-2 px-3 py-2 rounded border dark:bg-gray-700 dark:text-gray-200"/>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label>Expiry:</label>
+          <input x-model="expiry" type="text" placeholder="MM/YY" class="w-full px-3 py-2 rounded border dark:bg-gray-700 dark:text-gray-200"/>
+        </div>
+        <div>
+          <label>CVV:</label>
+          <input x-model="cvv" type="text" placeholder="XXX" class="w-full px-3 py-2 rounded border dark:bg-gray-700 dark:text-gray-200"/>
+        </div>
+      </div>
+    </div>
+
+    <button @click="confirmPayment()" class="px-4 py-2 bg-sky-600 text-white rounded hover:bg-sky-700 transition w-full mt-4">Pay Now</button>
+    <button @click="showPayment=false" class="absolute top-2 right-2 text-gray-700 dark:text-gray-200 text-lg">✖</button>
+  </div>
+</div>
+
+<!-- Receipt Modal -->
+<div x-show="showReceipt" x-transition class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+  <div class="bg-white dark:bg-gray-800 p-6 rounded max-w-md w-full relative text-black dark:text-gray-200">
+    <h3 class="text-xl font-semibold mb-4" style="color:#333333;">🧾 Payment Receipt</h3>
+    <p><strong>Amount Paid:</strong> <span x-text="estimatedPrice + ' BDT'"></span></p>
+    <p><strong>Method:</strong> <span x-text="paymentMethod"></span></p>
+    <p x-show="paymentMethod==='Bkash'||paymentMethod==='Nagad'"><strong>Mobile:</strong> <span x-text="mobileNumber"></span></p>
+    <p x-show="paymentMethod==='Visa'||paymentMethod==='MasterCard'"><strong>Card:</strong> <span x-text="cardNumber"></span></p>
+    <p class="mt-4 text-green-700 dark:text-green-300">✅ Payment Successful!</p>
+    <button @click="showReceipt=false" class="absolute top-2 right-2 text-gray-700 dark:text-gray-200 text-lg">✖</button>
+  </div>
+</div>
+
+<hr class="my-10 border-emerald-400">
+
+<!-- Mehendi Booking -->
+<section id="mehendi">
+<h2 class="text-3xl font-bold mb-3" style="color:#333333;">📅 Book a Mehendi Slot</h2>
+<input x-model="selectedDate" type="date" class="px-3 py-2 rounded border dark:bg-gray-800 dark:text-gray-200 mb-2"/>
+<p class="mt-2 text-green-700 dark:text-green-300" x-show="selectedDate">
+  ✅ Slot booked for: <span x-text="selectedDate"></span>
+</p>
+</section>
+
+<script>
+function app(){
+  return {
+    darkMode:false,
+    searchQuery:'',
+    artworks:[
+      {title:'Sunset on Canvas', category:'Canvas', img:'images/sunset.jpg'},
+      {title:'Bridal Mehndi', category:'Mehndi', img:'images/bridal.jpg'},
+      {title:'Blue Bloom', category:'Digital', img:'images/bluebloom.jpg'},
+      {title:'Village Lane', category:'Canvas', img:'images/village.jpg'},
+      {title:'Minimal Mandala', category:'Mehndi', img:'images/mandala.jpg'},
+      {title:'Starry Emotions', category:'Digital', img:'images/starry.jpg'},
+      {title:'Nature Dream', category:'Canvas', img:'images/nature.jpg'},
+      {title:'Ocean Hand Art', category:'Mehndi', img:'images/ocean.jpg'}
+    ],
+    filteredArtworks(){ 
+      if(!this.searchQuery) return this.artworks;
+      return this.artworks.filter(art=> art.title.toLowerCase().includes(this.searchQuery.toLowerCase()) || art.category.toLowerCase().includes(this.searchQuery.toLowerCase()));
+    },
+    currentPrompt:'',
+    prompts:[
+      'Draw peace using only circles.',
+      'Design a mehndi with ocean elements.',
+      'Sketch the sound of rain.',
+      'Create using 3 shades of blue.',
+      'Illustrate silence in a loud world.',
+      'Capture joy without using a smile.',
+      'Tell a story through shadows.',
+      'Mix tradition with futuristic vibes.'
+    ],
+    generatePrompt(){ this.currentPrompt=this.prompts[Math.floor(Math.random()*this.prompts.length)]; },
+    copyPrompt(){ navigator.clipboard.writeText(this.currentPrompt); alert('Prompt copied to clipboard!'); },
+    selectedType:'', size:'', urgency:'', estimatedPrice:null,
+    showPayment:false, showReceipt:false, paymentMethod:'', mobileNumber:'', cardNumber:'', expiry:'', cvv:'',
+    selectedDate:'',
+    calculateCost(){ 
+      let base=300;
+      if(this.selectedType==='Canvas') base=500;
+      if(this.selectedType==='Digital') base=700;
+      const urgencyFactor=this.urgency<=3?1.5:1;
+      this.estimatedPrice=Math.round(base + (parseInt(this.size||0)*20)*urgencyFactor);
+    },
+    openPayment(){ if(this.estimatedPrice) this.showPayment=true; },
+    confirmPayment(){
+      if(!this.paymentMethod){ alert('Please select payment method!'); return; }
+      if(this.paymentMethod==='Bkash'||this.paymentMethod==='Nagad'){
+        if(!this.mobileNumber){ alert('Enter mobile number!'); return; }
+      }
+      if(this.paymentMethod==='Visa'||this.paymentMethod==='MasterCard'){
+        if(!this.cardNumber||!this.expiry||!this.cvv){ alert('Complete card info!'); return; }
+      }
+      this.showPayment=false;
+      this.showReceipt=true;
+    },
+    init(){ this.generatePrompt(); }
+  }
+}
+</script>
+
+</body>
+</html>
